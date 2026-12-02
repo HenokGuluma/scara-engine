@@ -7,8 +7,34 @@ to you, never in public logs. This plugin has no wallet access and never acts.
 """
 import re
 
-from core import store
+from core import net, store
 from plugins import evm
+
+# Standard, heavily audited building blocks that trip the pattern scan by design.
+LIBRARY_NAMES = {
+    "erc1967proxy", "beaconproxy", "transparentupgradeableproxy", "upgradeablebeacon", "proxyadmin",
+    "proxy", "uupsupgradeable", "minimalproxy", "clones", "gnosissafeproxy", "safeproxy", "safe",
+    "multicall", "multicall2", "multicall3", "create2deployer", "createx", "entrypoint",
+}
+
+
+def usd_held(chain, address):
+    """Native coin + token holdings in USD (Blockscout exchange rates)."""
+    total = 0.0
+    try:
+        total += evm.balance(chain, address) / 1e18 * chain.get("native_usd_hint", 0)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        toks = net.get_json(chain["explorer"].rstrip("/") + f"/api/v2/addresses/{address}/token-balances")
+        for t in toks if isinstance(toks, list) else []:
+            tok = t.get("token") or {}
+            rate, dec = tok.get("exchange_rate"), tok.get("decimals")
+            if rate and dec is not None and t.get("value"):
+                total += int(t["value"]) / 10 ** int(dec) * float(rate)
+    except Exception:  # noqa: BLE001
+        pass
+    return total
 from plugins.base import Plugin
 
 PATTERNS = [
@@ -41,6 +67,9 @@ class LongTailBugs(Plugin):
                 d = evm.contract_detail(chain, addr)
             except Exception:  # noqa: BLE001
                 continue
+            name = (d.get("name") or "").lower()
+            if name in LIBRARY_NAMES or name.endswith("proxy"):
+                continue
             src = d.get("source_code") or ""
             for extra in d.get("additional_sources") or []:
                 src += "\n" + (extra.get("source_code") or "")
@@ -50,10 +79,9 @@ class LongTailBugs(Plugin):
             weight = sum(w for _, w in flags)
             if weight < 3:
                 continue
-            try:
-                bal = evm.balance(chain, addr) / 1e18 * chain.get("native_usd_hint", 0)
-            except Exception:  # noqa: BLE001
-                bal = 0
+            bal = usd_held(chain, addr)
+            if bal < self.cfg.get("p7_min_value_usd", 1000):
+                continue  # nothing at stake → no bounty-worthy impact; don't spend LLM quota
             triage = {}
             if self.llm.available:
                 triage = self.llm.ask_json(

@@ -42,7 +42,7 @@ class RuleChanges(Plugin):
                     if it["link"] and it["link"] not in seen:
                         fresh.append({**it, "source": feed["name"]})
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"{feed['name']}: {type(e).__name__}")
+                self.notes.append(f"{feed['name']}: {net.why(e)}")
         for term in self.cfg.get("federal_register_terms") or []:
             if self.out_of_time(10):
                 break
@@ -54,7 +54,7 @@ class RuleChanges(Plugin):
                         fresh.append({"title": d.get("title", ""), "link": d["html_url"],
                                       "desc": (d.get("abstract") or "")[:600], "source": "Federal Register"})
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"Federal Register: {type(e).__name__}")
+                self.notes.append(f"Federal Register: {net.why(e)}")
         uniq = {f["link"]: f for f in fresh}
         fresh = list(uniq.values())
         for f in fresh:

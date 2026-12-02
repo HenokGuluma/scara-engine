@@ -16,7 +16,7 @@ class MyRewards(Plugin):
     def run(self):
         wallets = self.cfg.get("my_wallets") or []
         if not wallets:
-            self.notes.append("No wallets listed in config.yaml (my_wallets) — ground #3 idle.")
+            self.info.append("idle: no wallets listed in config.yaml")
             return
         for w in wallets:
             if self.out_of_time():
@@ -24,7 +24,7 @@ class MyRewards(Plugin):
             try:
                 data = net.get_json(f"https://api.merkl.xyz/v4/users/{w}/rewards", params={"chainId": CHAIN_IDS})
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"Merkl {w[:8]}: {type(e).__name__}")
+                self.notes.append(f"Merkl {w[:8]}: {net.why(e)}")
                 continue
             for chain_block in data if isinstance(data, list) else []:
                 chain = (chain_block.get("chain") or {}).get("name", "?")

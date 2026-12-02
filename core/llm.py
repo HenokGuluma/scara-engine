@@ -23,6 +23,7 @@ class LLM:
         self.con = con
         self.providers = [p for p in providers if os.environ.get(p["key_env"])]
         self.calls = 0
+        self.empty = 0  # answers that came back blank or unparseable
 
     @property
     def available(self):
@@ -56,10 +57,11 @@ class LLM:
                 time.sleep(gap)
             p["_last"] = time.time()
             model = p.get("model_smart", p["model"]) if tier == "smart" else p["model"]
+            budget = max(max_tokens, 1500)  # reasoning models need room to think AND answer
             try:
                 out = net.post_json(
                     p["base_url"].rstrip("/") + "/chat/completions",
-                    {"model": model, "temperature": temperature, "max_tokens": max_tokens,
+                    {"model": model, "temperature": temperature, "max_tokens": budget,
                      "messages": [{"role": "system", "content": system or _SYSTEM},
                                   {"role": "user", "content": prompt}], **p.get("extra", {})},
                     headers={"Authorization": f"Bearer {os.environ[p['key_env']]}"},
@@ -73,6 +75,8 @@ class LLM:
                                      (h, json.dumps(data), time.time()))
                 if data is not None:
                     return data
+                self.empty += 1
+                print(f"[llm] {p['name']} returned no usable JSON; trying next provider")
             except Exception as e:  # noqa: BLE001 — fall through to next provider
                 print(f"[llm] {p['name']} failed: {type(e).__name__}")
                 continue

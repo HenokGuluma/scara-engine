@@ -17,7 +17,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import notify, report, store  # noqa: E402
+from core import net, notify, report, store  # noqa: E402
 from core.llm import LLM  # noqa: E402
 from core.scoring import allocate  # noqa: E402
 from plugins import ALL  # noqa: E402
@@ -36,6 +36,7 @@ def meta():
 
 def scan():
     c = cfg()
+    net.set_contact(c.get("contact_email"))
     con = store.load()
     llm = LLM(con, c["llm_providers"])
     stats = store.kv_get(con, "bandit", {})
@@ -62,12 +63,15 @@ def scan():
         if s["runs"] > 60:
             s["runs"], s["hits"] = int(s["runs"] * 0.8), int(s["hits"] * 0.8)
         # Public logs show counts only — never findings.
-        print(f"[scan] ground #{P.ground}: {secs:5.0f}s, {plugin.items} items, {plugin.new} new, {plugin.hits} hits")
+        print(f"[scan] ground #{P.ground}: {secs:5.0f}s, {plugin.items} items, {plugin.new} new, {plugin.hits} hits"
+              + (f", problems: {len(plugin.notes)}" if plugin.notes else ""))
         since = t0
         for r in con.execute("SELECT title, score FROM candidates WHERE plugin=? AND first_seen>=? AND score>=?",
                              (P.key, since, ALERT_SCORE)):
             alerts.append(f"#{P.ground} · score {r['score']:,.0f} · {r['title'][:120]}")
     store.kv_set(con, "bandit", stats)
+    day = dt.date.today().isoformat()
+    store.kv_set(con, f"llm_empty:{day}", store.kv_get(con, f"llm_empty:{day}", 0) + llm.empty)
     store.save(con)
     if alerts:
         notify.ping("🔔 SCARA: new high-score findings\n\n" + "\n".join(alerts[:8]) +

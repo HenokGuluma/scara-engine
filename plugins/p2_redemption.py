@@ -25,12 +25,14 @@ class Redemption(Plugin):
         try:
             self._treasuries()
         except Exception as e:  # noqa: BLE001
-            self.notes.append(f"DefiLlama: {type(e).__name__}")
-        if not self.out_of_time():
+            self.notes.append(f"DefiLlama: {net.why(e)}")
+        if not self.cfg.get("contact_email"):
+            self.info.append("EDGAR skipped: add contact_email in config.yaml (SEC requires it)")
+        elif not self.out_of_time():
             try:
                 self._odd_lots()
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"EDGAR: {type(e).__name__}")
+                self.notes.append(f"EDGAR: {net.why(e)}")
 
     def _treasuries(self):
         treas = net.get_json("https://api.llama.fi/treasuries")

@@ -16,6 +16,7 @@ worthy_mentions: 6        # runner-ups listed in the PDF
 max_start_capital_usd: 500
 drop_if_human_contact: [high]
 drop_if_legal_risk: [high]
+drop_if_who_pays: [customers]   # your rule: no selling to people
 
 # How long to remember past ideas (to avoid repeating them).
 memory_days: 45

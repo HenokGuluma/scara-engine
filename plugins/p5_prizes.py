@@ -27,7 +27,7 @@ class Prizes(Plugin):
             try:
                 txt = _text(net.get(item["url"]).text)[:20000]
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"{item['name']}: {type(e).__name__}")
+                self.notes.append(f"{item['name']}: {net.why(e)}")
                 continue
             h = hashlib.sha256(txt.encode()).hexdigest()
             prev = snaps.get(item["url"])

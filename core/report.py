@@ -4,6 +4,7 @@ import json
 import time
 from xml.sax.saxutils import escape
 
+from core.fonts import BOLD, REG
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -24,15 +25,18 @@ STATUS_LABEL = {"verified": "Verified", "simulated": "Simulated OK", "needs_revi
                 "disclosure_draft": "Disclosure draft"}
 
 ss = getSampleStyleSheet()
-H1 = ParagraphStyle("h1", parent=ss["Title"], fontName="Helvetica-Bold", fontSize=20, textColor=INK,
+for _st in ss.byName.values():
+    if hasattr(_st, 'fontName'):
+        _st.fontName = BOLD if 'Bold' in _st.fontName else REG
+H1 = ParagraphStyle("h1", parent=ss["Title"], fontName=BOLD, fontSize=20, textColor=INK,
                     alignment=TA_LEFT, spaceAfter=2)
 SUB = ParagraphStyle("sub", parent=ss["Normal"], fontSize=9.5, textColor=MUTED, spaceAfter=10)
-H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=13.5, textColor=INK,
+H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName=BOLD, fontSize=13.5, textColor=INK,
                     spaceBefore=12, spaceAfter=4)
 BODY = ParagraphStyle("body", parent=ss["Normal"], fontSize=9.5, leading=13, textColor=INK)
 SMALL = ParagraphStyle("small", parent=BODY, fontSize=8.3, leading=11, textColor=MUTED)
 CELL = ParagraphStyle("cell", parent=BODY, fontSize=8.3, leading=10.5)
-ITEM_T = ParagraphStyle("itemt", parent=BODY, fontName="Helvetica-Bold", fontSize=10, spaceAfter=1)
+ITEM_T = ParagraphStyle("itemt", parent=BODY, fontName=BOLD, fontSize=10, spaceAfter=1)
 
 
 def _money(v):
@@ -57,7 +61,7 @@ def _stat_boxes(stats):
 
 def _footer(canvas, doc):
     canvas.saveState()
-    canvas.setFont("Helvetica", 7.5)
+    canvas.setFont(REG, 7.5)
     canvas.setFillColor(MUTED)
     canvas.drawString(18 * mm, 10 * mm, "SCARA Opportunity Engine · private report — do not forward PRIVATE items")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {doc.page}")
@@ -104,7 +108,7 @@ def build(con, plugins_meta, out_path, period="daily", sample=False):
         t = Table(data, colWidths=[7 * mm, 12 * mm, 66 * mm, 17 * mm, 14 * mm, 14 * mm, 20 * mm, 24 * mm],
                   repeatRows=1)
         t.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8), ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
+            ("FONT", (0, 0), (-1, 0), BOLD, 8), ("FONT", (0, 1), (-1, -1), REG, 8),
             ("TEXTCOLOR", (0, 0), (-1, 0), MUTED), ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
             ("LINEBELOW", (0, 1), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ALIGN", (3, 0), (5, -1), "RIGHT")]))
@@ -158,12 +162,15 @@ def build(con, plugins_meta, out_path, period="daily", sample=False):
                       str(sum(r["items"] for r in g)), str(sum(r["hits"] for r in g)),
                       Paragraph(escape(last_err[:160]) or "—", CELL)])
     ht = Table(hdata, colWidths=[52 * mm, 12 * mm, 16 * mm, 22 * mm, 12 * mm, 60 * mm])
-    ht.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8), ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
+    ht.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), BOLD, 8), ("FONT", (0, 1), (-1, -1), REG, 8),
                             ("TEXTCOLOR", (0, 0), (-1, 0), MUTED), ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK),
                             ("LINEBELOW", (0, 1), (-1, -1), 0.3, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     s.append(ht)
     s.append(Spacer(1, 4))
-    s.append(Paragraph("LLM calls: " + (", ".join(f"{r['provider']} {r['c']}" for r in llm) or "none"), SMALL))
+    empty = sum(int(json.loads(r["v"])) for r in con.execute("SELECT v FROM kv WHERE k LIKE 'llm_empty:%' AND k>=?",
+                                                              (f"llm_empty:{(dt.date.today() - dt.timedelta(days=days)).isoformat()}",)))
+    s.append(Paragraph("LLM calls: " + (", ".join(f"{r['provider']} {r['c']}" for r in llm) or "none")
+                       + f" · blank/unusable answers: {empty}", SMALL))
 
     s.append(Paragraph("How to read the numbers", H2))
     for line in [

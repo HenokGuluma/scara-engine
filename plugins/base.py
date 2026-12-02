@@ -18,7 +18,8 @@ class Plugin:
         self.items = 0
         self.hits = 0
         self.new = 0
-        self.notes = []
+        self.notes = []   # real problems → shown as run errors
+        self.info = []    # harmless status (e.g. 'no wallets set') → not an error
 
     def time_left(self):
         return self.deadline - time.time()

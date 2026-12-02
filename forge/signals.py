@@ -32,3 +32,39 @@ def fetch(feeds):
             errors.append(f"{f['name']}: {type(e).__name__}")
     random.shuffle(signals)
     return signals, errors
+
+
+def winlab_evidence(days=14):
+    """Read-only: recent Win Lab hypotheses and patterns, as extra 'signals'.
+
+    Opens a private copy of state/winlab.db.enc; if it doesn't exist or can't be
+    decrypted, returns nothing — the Forge simply runs as before.
+    """
+    import json
+    import sqlite3
+    import tempfile
+    import time
+    from pathlib import Path
+
+    from core import store
+    enc = Path(__file__).resolve().parent.parent / "state" / "winlab.db.enc"
+    f = store._fernet()
+    if not enc.exists() or not f:
+        return []
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            tmp.write(f.decrypt(enc.read_bytes()))
+        con = sqlite3.connect(tmp.name)
+        since = time.time() - days * 86400
+        out = []
+        for (data,) in con.execute("SELECT data FROM hypotheses WHERE ts>=? ORDER BY ts DESC LIMIT 3", (since,)):
+            for h in json.loads(data):
+                out.append(f"[Observed in real big wins] {h.get('title')}: {h.get('pattern_plain')} "
+                           f"(mechanism: {h.get('mechanism')})")
+        for (title,) in con.execute("SELECT title FROM patterns WHERE ts>=? ORDER BY strength DESC LIMIT 8", (since,)):
+            out.append(f"[Tested big-win pattern] {title}")
+        con.close()
+        Path(tmp.name).unlink(missing_ok=True)
+        return list(dict.fromkeys(out))
+    except Exception:  # noqa: BLE001
+        return []

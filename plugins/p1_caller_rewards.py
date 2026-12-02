@@ -8,6 +8,7 @@ report shows whether calling it would likely pay more than it costs.
 """
 import time
 
+from core import net
 from core import store
 from plugins import evm
 from plugins.base import Plugin
@@ -27,7 +28,7 @@ class CallerRewards(Plugin):
             try:
                 found = evm.recent_verified(chain)
             except Exception as e:  # noqa: BLE001
-                self.notes.append(f"{chain['name']}: explorer unavailable ({type(e).__name__})")
+                self.notes.append(f"{chain['name']}: explorer unavailable ({net.why(e)})")
                 continue
             fresh = [c for c in found if f"{chain['name']}:{c['address']}" not in seen]
             evm.remember_contracts(self.con, chain["name"], [c["address"] for c in fresh])
@@ -38,7 +39,7 @@ class CallerRewards(Plugin):
                 try:
                     self._probe(chain, c, fn_names, view_names)
                 except Exception as e:  # noqa: BLE001
-                    self.notes.append(f"{chain['name']} {c['address'][:10]}: {type(e).__name__}")
+                    self.notes.append(f"{chain['name']} {c['address'][:10]}: {net.why(e)}")
         store.kv_set(self.con, "p1_seen", list(seen)[-20000:])
 
     def _probe(self, chain, c, fn_names, view_names):

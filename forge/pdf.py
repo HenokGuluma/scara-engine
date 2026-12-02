@@ -2,6 +2,7 @@
 import datetime as dt
 from xml.sax.saxutils import escape
 
+from core.fonts import BOLD, REG
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -15,11 +16,14 @@ SOFT = colors.HexColor("#F3F5F8")
 VERDICT = {"Yes": ("#1F7A4D", "#E6F4EC"), "Test first": ("#9A6700", "#FFF5DB"), "No": ("#8C1D24", "#FBEAEA")}
 
 ss = getSampleStyleSheet()
+for _st in ss.byName.values():
+    if hasattr(_st, 'fontName'):
+        _st.fontName = BOLD if 'Bold' in _st.fontName else REG
 KICK = ParagraphStyle("kick", parent=ss["Normal"], fontSize=8.5, textColor=MUTED, spaceAfter=4)
-TITLE = ParagraphStyle("title", parent=ss["Title"], fontName="Helvetica-Bold", fontSize=21, leading=25,
+TITLE = ParagraphStyle("title", parent=ss["Title"], fontName=BOLD, fontSize=21, leading=25,
                        textColor=INK, alignment=0, spaceAfter=8)
 IDEA = ParagraphStyle("idea", parent=ss["Normal"], fontSize=12.5, leading=17, textColor=INK)
-H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=12.5, textColor=INK,
+H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName=BOLD, fontSize=12.5, textColor=INK,
                     spaceBefore=11, spaceAfter=4)
 BODY = ParagraphStyle("body", parent=ss["Normal"], fontSize=9.6, leading=13.2, textColor=INK)
 SMALL = ParagraphStyle("small", parent=BODY, fontSize=8.2, leading=11, textColor=MUTED)
@@ -56,7 +60,7 @@ def _bullets(items, numbered=False):
 
 def _footer(canvas, doc):
     canvas.saveState()
-    canvas.setFont("Helvetica", 7.5)
+    canvas.setFont(REG, 7.5)
     canvas.setFillColor(MUTED)
     canvas.drawString(18 * mm, 10 * mm, "Idea Forge · ideas are AI-generated and unverified — run the cheapest test before risking money")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {doc.page}")
@@ -111,9 +115,9 @@ def build(path, rep, winner, stats, sample=False):
     panel = (winner or {}).get("panel") or {}
     att = (winner or {}).get("attention") or {}
     sc = panel.get("revised") or (winner or {}).get("quick_scores") or {}
-    labels = [("plausibility", "Plausible"), ("upside", "Upside"), ("no_edge_needed", "No edge"),
+    labels = [("no_selling", "No selling"), ("plausibility", "Plausible"), ("upside", "Upside"), ("no_edge_needed", "No edge"),
               ("automatable", "Automate"), ("low_contact", "Low contact"), ("low_capital", "Low capital"),
-              ("timing", "Timing"), ("durability", "Durable"), ("novelty", "Novel")]
+              ("timing", "Timing"), ("durability", "Durable")]
     cells = [[_p(lbl, SMALL) for _, lbl in labels],
              [Paragraph(f"<b>{escape(str(sc.get(k, '—')))}</b>/10", CELL) for k, _ in labels]]
     st = Table(cells, colWidths=[174 * mm / len(labels)] * len(labels))

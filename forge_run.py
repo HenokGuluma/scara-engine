@@ -48,7 +48,9 @@ def run(llm_override=None, sample=False):
         raise SystemExit("No LLM providers configured.")
     sig, sig_err = ([], []) if sample else signals.fetch(c.get("signal_feeds") or [])
     print(f"[forge] {len(sig)} headlines; providers: {len(getattr(llm, 'providers', []))}")
-    forge = Forge(con, llm, c, sig, deadline=time.time() + (20 if sample else RUN_MINUTES * 60))
+    evidence = [] if sample else signals.winlab_evidence()
+    print(f"[forge] Win Lab evidence items: {len(evidence)}")
+    forge = Forge(con, llm, c, sig, deadline=time.time() + (20 if sample else RUN_MINUTES * 60), evidence=evidence)
     winner, rep = forge.run()
     forge.stats["llm_calls"] = llm.calls
     # Public logs: counts only.
@@ -102,7 +104,7 @@ class FakeLLM:
         if "Score each idea" in prompt:
             n = len(re.findall(r"^\[\d+\]", prompt, flags=re.M))
             return {"scores": [{"i": i, **{c: random.randint(2, 8) for c in
-                                           ["no_edge_needed", "low_contact", "automatable", "low_capital", "timing",
+                                           ["no_selling", "no_edge_needed", "low_contact", "automatable", "low_capital", "timing",
                                             "upside", "durability", "plausibility", "novelty"]}} for i in range(n)]}
         if "Review this idea as a panel" in prompt:
             return {"skeptic": "Programs increasingly filter out low-effort participants, and rewards per "
@@ -115,7 +117,7 @@ class FakeLLM:
                                   "compounding": "Reinvest rewards into gas for more programs."},
                     "cheapest_test": "Track 5 past programs: would the bot have qualified, and what did one wallet earn?",
                     "kill_criteria": "If backtest shows < $50 per program after gas.",
-                    "revised": {c: random.randint(3, 8) for c in ["no_edge_needed", "low_contact", "automatable",
+                    "revised": {c: random.randint(5, 9) for c in ["no_selling", "no_edge_needed", "low_contact", "automatable",
                                                                     "low_capital", "timing", "upside", "durability",
                                                                     "plausibility", "novelty"]},
                     "verdict": "test_first",

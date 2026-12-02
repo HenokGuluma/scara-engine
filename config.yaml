@@ -7,6 +7,14 @@
 # automatically, giving more time to grounds that find more).
 scan_budget_minutes: 40
 
+# Your email — the SEC requires a contact email to use its free EDGAR search
+# (ground #2, tender offers). It is only sent to sec.gov in request headers.
+contact_email: ""
+
+# Ground #7 only reviews contracts holding at least this much (USD).
+# Bugs in contracts holding nothing are not worth a bounty.
+p7_min_value_usd: 1000
+
 # Your own wallet addresses (public addresses only — NEVER private keys).
 # Used by ground #3 to check rewards you already qualify for.
 my_wallets: []
@@ -23,11 +31,13 @@ llm_providers:
     base_url: https://api.groq.com/openai/v1
     key_env: GROQ_API_KEY
     model: openai/gpt-oss-20b
+    extra: {reasoning_effort: low}   # keeps thinking short so the answer fits
     daily_calls: 900
   - name: cerebras
     base_url: https://api.cerebras.ai/v1
     key_env: CEREBRAS_API_KEY
     model: gpt-oss-120b
+    extra: {reasoning_effort: low}
     daily_calls: 900
   - name: gemini
     base_url: https://generativelanguage.googleapis.com/v1beta/openai

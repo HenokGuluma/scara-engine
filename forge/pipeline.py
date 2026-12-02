@@ -31,6 +31,9 @@ GEN_SYSTEM = (
     "cloud jobs (GitHub Actions), scripts and a Telegram bot. HARD RULES: legal only; no deception, fraud, "
     "scams, fake reviews or accounts, impersonation, spam, market manipulation, unauthorised hacking or "
     "exploiting bugs (disclosure via bounties is fine), abusing other people's accounts, or harming anyone. "
+    "MOST IMPORTANT: the money must be paid BY A SYSTEM — protocol rewards, refunds, rebates, settlements, "
+    "prizes, bounties, price differences, unclaimed funds, incentive programs — NOT by customers, subscribers, "
+    "buyers, advertisers or clients. Anything that needs someone to buy, subscribe or be persuaded is out of scope. "
     "Answer ONLY with JSON.")
 
 JUDGE_SYSTEM = (
@@ -41,18 +44,21 @@ JUDGE_SYSTEM = (
 
 CLICHES = ("dropshipping, affiliate marketing, blogging/content creation, freelancing, print-on-demand stores, "
            "generic trading bots, generic crypto arbitrage, selling courses, social media influencing, "
-           "reselling on eBay, generic SaaS, newsletters")
+           "reselling on eBay, generic SaaS, newsletters, selling data feeds/APIs/alerts/subscriptions, "
+           "selling PDFs, guides, prompt packs or templates, anything sold to customers")
 
 IDEA_SCHEMA = ('{"ideas": [{"name": "≤8 words", "one_liner": "≤30 words", "system": "which system", '
                '"gap": "the exact inefficiency", "mechanism": "how money is made, ≤40 words", '
                '"why_now": "≤25 words", "automation": "how it runs with free tools, ≤30 words", '
                '"start_capital_usd": number, "human_contact": "none|low|medium|high", '
-               '"legal_risk": "low|medium|high"}]}')
+               '"legal_risk": "low|medium|high", '
+               '"who_pays": "system|customers" (system = a protocol, program, market, refund, prize or fund '
+               'pays out; customers = people must buy/subscribe)}]}')
 
-CRITERIA = ["no_edge_needed", "low_contact", "automatable", "low_capital", "timing",
+CRITERIA = ["no_selling", "no_edge_needed", "low_contact", "automatable", "low_capital", "timing",
             "upside", "durability", "plausibility", "novelty"]
-WEIGHTS = {"plausibility": 2.0, "upside": 1.5, "no_edge_needed": 1.2, "novelty": 1.2, "automatable": 1.0,
-           "low_contact": 1.0, "timing": 0.8, "low_capital": 0.8, "durability": 0.7}
+WEIGHTS = {"plausibility": 2.0, "no_selling": 1.8, "upside": 1.5, "no_edge_needed": 1.2, "novelty": 1.2,
+           "automatable": 1.0, "low_contact": 1.0, "timing": 0.8, "low_capital": 0.8, "durability": 0.7}
 
 STOP = set("a an the and or of to for in on with by from via using into your their its is are be as at "
            "that this these those it new free daily auto automated bot".split())
@@ -65,6 +71,8 @@ def weighted(sc: dict) -> float:
     v = sum(WEIGHTS[k] * float(sc.get(k) or 0) for k in WEIGHTS) / tot
     if float(sc.get("plausibility") or 0) < 3:
         v *= 0.5
+    if sc.get("no_selling") is not None and float(sc.get("no_selling") or 0) < 5:
+        v *= 0.4  # needs customers → against the brief
     return round(v, 2)
 
 
@@ -77,11 +85,12 @@ def jaccard(a, b):
 
 
 class Forge:
-    def __init__(self, con, llm, cfg, signals, deadline):
+    def __init__(self, con, llm, cfg, signals, deadline, evidence=()):
         self.con, self.llm, self.cfg, self.signals = con, llm, cfg, signals
+        self.evidence = list(evidence)
         self.deadline = deadline
         self.stats = {"generated": 0, "after_filters": 0, "unique": 0, "screened": 0, "deep": 0,
-                      "tournament": 0, "ops": {}, "signals": len(signals)}
+                      "tournament": 0, "ops": {}, "signals": len(signals), "evidence": len(evidence)}
 
     def time_left(self):
         return self.deadline - time.time()
@@ -92,7 +101,8 @@ class Forge:
         k = self.cfg.get("ideas_per_call", 8)
         past = self._past_top(12)
         mix = (["combinator"] * 30 + ["wildcard"] * 15 + ["analogy"] * 15 + ["inversion"] * 10 +
-               (["signal"] * 20 if self.signals else []) + (["evolve"] * 10 if past else []))
+               (["signal"] * 20 if self.signals else []) + (["evolve"] * 10 if past else []) +
+               (["evidence"] * 15 if self.evidence else []))
         ideas = []
         for i in range(n_calls):
             if self.time_left() < 0.55 * (self.deadline - self.start):
@@ -115,6 +125,9 @@ class Forge:
             elif op == "inversion":
                 blocks = f"Consider these systems: {'; '.join(random.sample(lenses.SYSTEMS, 3))}\n" \
                          f"and this gap type: {random.choice(lenses.GAPS)}"
+            elif op == "evidence":
+                blocks = "Observed patterns:\n" + "\n".join(f"- {e}" for e in random.sample(
+                    self.evidence, min(4, len(self.evidence))))
             elif op == "evolve":
                 blocks = "Previous strong ideas:\n" + "\n".join(
                     f"- {p['name']}: {p['one_liner']}" for p in random.sample(past, min(4, len(past))))
@@ -140,6 +153,7 @@ class Forge:
         cap = self.cfg.get("max_start_capital_usd", 500)
         bad_contact = set(self.cfg.get("drop_if_human_contact", ["high"]))
         bad_legal = set(self.cfg.get("drop_if_legal_risk", ["high"]))
+        bad_payer = set(self.cfg.get("drop_if_who_pays", ["customers"]))
         kept = []
         for i in ideas:
             try:
@@ -147,7 +161,8 @@ class Forge:
             except (TypeError, ValueError):
                 capital = 0
             if capital > cap or str(i.get("human_contact")).lower() in bad_contact \
-                    or str(i.get("legal_risk")).lower() in bad_legal:
+                    or str(i.get("legal_risk")).lower() in bad_legal \
+                    or str(i.get("who_pays", "system")).lower() in bad_payer:
                 continue
             kept.append(i)
         self.stats["after_filters"] = len(kept)
@@ -174,7 +189,8 @@ class Forge:
                                 for j, x in enumerate(batch))
             out = self.llm.ask_json(
                 "Score each idea 0-10 on: " + ", ".join(CRITERIA) +
-                ". (no_edge_needed: works without skills/network/advantage; low_contact: little human "
+                ". (no_selling: 10 = paid by a system with no customers, 0 = must sell to people; "
+                "no_edge_needed: works without skills/network/advantage; low_contact: little human "
                 "interaction; durability: how long before the gap closes; novelty: not widely known.) "
                 "Most ideas deserve 2-5; 8+ is rare. Return JSON: "
                 '{"scores": [{"i": int, ' + ", ".join(f'"{c}": int' for c in CRITERIA) + "}]}\n\n" + listing,
@@ -198,7 +214,10 @@ class Forge:
                 break
             out = self.llm.ask_json(
                 "Review this idea as a panel (Skeptic, Lawyer, Engineer, Economist, Judge) for a person with "
-                "≤$500, no network, no special skills, using only free tools. Return JSON: "
+                "≤$500, no network, no special skills, using only free tools, who will NOT sell anything to "
+                "anyone. Verdicts: 'pursue' = plausible, real money, no customers needed; 'test_first' = "
+                "plausible and testable for ≤$20 in a day; 'no' = anything else. Use 'no' freely — most ideas "
+                "deserve it. Return JSON: "
                 '{"skeptic": "strongest reasons it fails, ≤60 words", '
                 '"already_exploited": 0-10 (10 = crowded/well known), '
                 '"legal": "≤40 words", "legal_risk": "low|medium|high", '
@@ -219,6 +238,12 @@ class Forge:
             if str(out.get("legal_risk")).lower() == "high":
                 f["dropped"] = "legal risk"
                 continue
+            rv = out.get("revised") or {}
+            try:
+                if float(rv.get("plausibility") or 0) < 5 or float(rv.get("no_selling", 10) or 0) < 5:
+                    out["verdict"] = "no"  # not plausible enough, or needs customers
+            except (TypeError, ValueError):
+                pass
             f["attention"] = self.reality_check(out.get("search_keywords") or f["name"])
             rev = weighted(out.get("revised") or {})
             crowd = float(out.get("already_exploited") or 5)

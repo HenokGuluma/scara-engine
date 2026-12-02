@@ -27,7 +27,7 @@ class Governance(Plugin):
         try:
             res = net.post_json("https://hub.snapshot.org/graphql", {"query": QUERY, "variables": {"ts": since}})
         except Exception as e:  # noqa: BLE001
-            self.notes.append(f"Snapshot: {type(e).__name__}")
+            self.notes.append(f"Snapshot: {net.why(e)}")
             return
         props = ((res or {}).get("data") or {}).get("proposals") or []
         store.kv_set(self.con, "p4_since", int(time.time()) - 3600)

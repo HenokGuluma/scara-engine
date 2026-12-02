@@ -1,0 +1,118 @@
+# ─────────────────────────────────────────────────────────────
+# Win Lab — studies other people's big wins to find hidden patterns
+# You normally don't need to change anything here.
+# ─────────────────────────────────────────────────────────────
+
+run_minutes: 50
+
+# Share of each run's time per part (adds up to 1.0).
+time_split:
+  chain: 0.35        # on-chain early-winner forensics
+  polymarket: 0.25   # prediction-market winner forensics
+  stories: 0.12      # "how I won" stories, enforcement actions, exploit post-mortems
+  scout: 0.15        # discovering and verifying NEW data sources
+  registry: 0.13     # polling sources the scout has already verified
+
+# ── On-chain: new trading pools are tracked from birth, revisited after a
+# week, and labelled winner / loser. Early buyers of winners are compared
+# with early buyers of losers (the control group) to find wallets and
+# behaviours that win more often than chance allows.
+chain:
+  networks:            # GeckoTerminal network id → SCARA chain name (uses config.yaml explorers)
+    eth: ethereum
+    base: base
+    optimism: optimism
+    xdai: gnosis
+  new_pool_pages: 3
+  min_start_liquidity_usd: 3000
+  winner_multiple: 5          # price up ≥5× after 7 days…
+  winner_min_liquidity_usd: 20000
+  loser_multiple: 0.3         # …or down to ≤0.3× (control group)
+  early_buyers_per_pool: 40
+
+# ── Prediction markets: resolved Polymarket markets, every trade, every wallet.
+polymarket:
+  min_market_volume_usd: 50000
+  markets_per_run: 25
+  big_win_usd: 2000
+  min_positions_for_edge_test: 8
+
+# Hard safety rules for the source scout (code-enforced too).
+scout:
+  candidates_per_run: 8
+  max_bytes: 2000000
+  blocked_words: [login, signin, sign-in, account, linkedin, facebook, instagram, tiktok,
+                  whitepages, spokeo, peoplefinder, truepeoplesearch, beenverified, intelius,
+                  dox, leak, breach, paste]
+  domains:
+    - prediction markets
+    - decentralised exchange trading
+    - airdrops and retroactive rewards
+    - NFT trading
+    - bug bounties and whitehat rescues
+    - MEV and liquidation bots
+    - liquidity-mining and yield farming
+    - public-market insider and fund disclosures
+    - government and surplus auctions
+    - domain-name sales
+    - sports-betting exchanges and odds movements
+    - crowdfunding and token sales
+    - lottery and prize payouts
+    - class-action and settlement payouts
+
+# Stories and post-mortems (RSS/Atom feeds). The scout can add more.
+story_feeds:
+  - name: rekt.news (exploit post-mortems)
+    url: https://rekt.news/rss/feed.xml
+  - name: SEC litigation releases
+    url: https://www.sec.gov/enforcement-litigation/litigation-releases/rss
+  - name: SEC press releases
+    url: https://www.sec.gov/news/pressreleases.rss
+  - name: r/churning
+    url: https://www.reddit.com/r/churning/top/.rss?t=week
+  - name: r/CryptoAirdrops
+    url: https://www.reddit.com/r/CryptoAirdrops/top/.rss?t=week
+  - name: r/algotrading
+    url: https://www.reddit.com/r/algotrading/top/.rss?t=week
+  - name: r/ethfinance
+    url: https://www.reddit.com/r/ethfinance/top/.rss?t=week
+  - name: r/sportsbook
+    url: https://www.reddit.com/r/sportsbook/top/.rss?t=week
+story_searches:            # Hacker News full-text searches (free Algolia API)
+  - "made $"
+  - airdrop
+  - arbitrage
+  - loophole
+  - bug bounty paid
+  - prediction market profit
+  - whitehat rescue
+
+llm_providers:
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    key_env: MISTRAL_API_KEY
+    model: mistral-small-latest
+    model_smart: mistral-medium-latest
+    daily_calls: 120
+    min_interval_s: 2
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    model: gemini-flash-latest
+    model_smart: gemini-flash-latest
+    daily_calls: 80
+    min_interval_s: 6
+  - name: groq
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    model_smart: openai/gpt-oss-120b
+    extra: {reasoning_effort: low}
+    daily_calls: 120
+    min_interval_s: 2.5
+  - name: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    model: openrouter/free
+    daily_calls: 30
+    min_interval_s: 4

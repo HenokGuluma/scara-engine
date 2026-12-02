@@ -12,14 +12,14 @@ SYSTEMS = [
     "airline, hotel and retail loyalty programs", "cashback and referral-free rebate portals",
     "public procurement and surplus/liquidation auctions", "expiring domains, handles and namespaces",
     "expired patents, trademarks and copyrights entering the public domain", "open government datasets",
-    "public APIs with generous free tiers", "app-store and browser-extension ecosystems",
+    "public APIs with generous free tiers", "retail price-protection and price-drop refund windows",
     "prediction markets and forecasting tournaments", "prize competitions and open bounties",
     "bug-bounty and vulnerability-disclosure programs", "currency conversion and cross-border payment fees",
     "tax credits, deductions and treaty rules", "refund, chargeback and warranty policies",
     "carbon-credit and environmental-incentive registries", "energy-market demand-response programs",
     "telecom and data roaming pricing", "event/ticketing primary-sale systems",
-    "print-on-demand and digital-goods platforms", "AI model marketplaces and compute spot markets",
-    "open-source funding and sponsorship platforms", "testnets, incentivised betas and points programs",
+    "AI compute spot markets and pricing differences", "unclaimed staking, LP and protocol rewards",
+    "testnets, incentivised betas and points programs",
     "SEC/EDGAR filings and corporate actions", "bankruptcy claims and court-ordered distributions",
     "lottery-like systems with positive-expected-value edge cases", "fuel, transit and toll pricing systems",
     "academic and public research data releases", "satellite, weather and sensor open-data feeds",
@@ -63,10 +63,10 @@ AUTOMATIONS = [
 
 PERSONAS = [
     ("Loophole Lawyer", "reads fine print, terms and statutes looking for rights and payouts others ignore"),
-    ("Data Scavenger", "finds value in free public datasets and feeds that nobody combines"),
+    ("Data Scavenger", "combines free public datasets to reveal money that a system will pay out to whoever claims it first"),
     ("Systems Physicist", "models systems as flows and looks for leaks, pressure differences and lag"),
     ("Arbitrage Trader", "looks for the same thing at two prices and the cheapest path between them"),
-    ("Automation Hacker", "finds tedious, small-value tasks that become profitable when done 10,000× by a bot"),
+    ("Automation Hacker", "finds small payouts that systems offer for tasks a bot can do 10,000× (claims, keeper calls, rebates)"),
     ("Contrarian", "starts from what everyone assumes is worthless and asks why it might not be"),
     ("Historian of Dead Gaps", "knows past loopholes that closed and hunts for the same structure elsewhere today"),
     ("Incentive Designer", "spots systems that pay for behaviour they didn't intend to reward"),
@@ -95,5 +95,7 @@ OPERATORS = {
                  "stand downstream of that leak?",
     "evolve": "Here are strong ideas from previous days. Mutate, combine or push them further into "
               "new, stronger variants (don't repeat them).",
+    "evidence": "Below are patterns statistically observed in OTHER PEOPLE'S real big wins. Design new, legal, "
+                "system-paid approaches that exploit the same underlying mechanism (not copying any person).",
     "wildcard": "Go maximally unconventional. Ignore what sounds normal. Odd, surprising, specific approaches only.",
 }
