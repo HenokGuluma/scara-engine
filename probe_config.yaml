@@ -1,0 +1,155 @@
+# ─────────────────────────────────────────────────────────────
+# SCARA Atlas & Siege Probe — Non-US & Rule-Inversion Deep Engine
+# Runs alongside SCARA, Idea Forge, and Win Lab using encrypted state.
+# ─────────────────────────────────────────────────────────────
+
+run_minutes: 55
+scout_share: 0.22        # 22% of budget: global non-US system discovery & scoring
+siege_share: 0.78        # 78% of budget: deep single-target rule inversion & code sandbox
+
+# Scale & access yardstick (used to filter out tiny-ceiling or blocked targets)
+start_capital_usd: 500
+target_scale_usd: 250000000
+min_pool_size_usd: 5000000
+resident_country: "Ethiopia"
+
+# Free search/crawl credit guardrails (1,000 free credits/month each — no card)
+tavily_daily_credit_cap: 20
+firecrawl_daily_credit_cap: 20
+
+# Candidate non-US & structural target categories for Atlas global scouting
+target_categories:
+  - name: "Pan-African & Emerging-Market Exchanges & ETFs"
+    region: "Africa / Emerging Markets"
+    examples: "NGX (Nigeria), JSE (South Africa), NSE (Nairobi), EGX (Egypt), BRVM, BSE (India), B3 (Brazil)"
+    focus: "Dual-listing spreads, auction open/close imbalances, FX-band settlement lags, index rebalance forced flows"
+  - name: "Non-US Commodity, Carbon & Energy Auction Mechanisms"
+    region: "Global / Non-US"
+    examples: "EU ETS / regional carbon auctions, tea/coffee/mineral export auctions, regional power pools"
+    focus: "Clearing-price step functions, calendar roll kinks, inventory-release timing asymmetries"
+  - name: "International Public Procurement, Grants & Innovation Prizes"
+    region: "Global / Africa / Multilateral"
+    examples: "AfDB, World Bank, UNDP, Horizon/EU open calls, Zindi/Kaggle-style algorithmic challenges, sovereign tenders"
+    focus: "Rule-defined scoring formulas, low-competition technical niches, non-negotiated payout schedules"
+  - name: "Global Sports-Betting Exchanges & Odds-Making Microstructure"
+    region: "UK / EU / Global Exchanges"
+    examples: "Betfair-style order-book exchanges, Asian handicap liquidity pools, cross-book odds feeds"
+    focus: "In-play latency lags, overround/commission tier step-downs, correlated market mispricings"
+  - name: "Decentralized & Cross-Chain Settlement / Auction Protocols"
+    region: "Permissionless Global"
+    examples: "Intent/solver auctions, cross-rollup bridge fee curves, oracle heartbeat lags, liquidation dutch auctions"
+    focus: "Deterministic gas/rebate thresholds, multi-leg state ordering, auction decay timing"
+  - name: "Global Domain, IP & Sovereign/Municipal Surplus Auctions"
+    region: "Global / ccTLDs"
+    examples: "Non-.com ccTLD drop-catching auctions, registry tier-pricing anomalies, automated aftermarket arbitrage"
+    focus: "Expiry/redemption grace-period mechanics, Dutch vs. English auction switching rules"
+
+# Seed systems so Siege can start immediately even before live web search credits are added
+seed_systems:
+  - id: "ngx-jse-dual-listing-auction"
+    name: "Emerging-Market Dual-Listed & Closing-Auction Imbalance Mechanics (JSE / NGX / NSE)"
+    region: "Sub-Saharan Africa"
+    category: "Pan-African & Emerging-Market Exchanges & ETFs"
+    pool_size_usd: 150000000
+    rule_summary: "Discrete closing auctions, price-band circuit breakers (+/-10%), and cross-border ADR/dual-listing currency conversion windows create scheduled clearing discontinuities."
+    data_urls:
+      - "https://stooq.com/q/d/l/?s=^jn0u&i=d"
+      - "https://www.jse.co.za/"
+    access_from_ethiopia: "Research & paper-simulation open immediately via public feeds; live execution requires NBE FX authorization or local partner entity."
+    access_score: 6.5
+    potential_score: 8.8
+  - id: "global-betting-exchange-commission-skew"
+    name: "Order-Book Sports Exchange Commission-Tier & In-Play Repricing Latency"
+    region: "Global / UK-EU Exchange Feeds"
+    category: "Global Sports-Betting Exchanges & Odds-Making Microstructure"
+    pool_size_usd: 80000000
+    rule_summary: "Exchange order books charge net-market commission rather than per-bet vig, and live match feeds update discrete score states with measurable propagation skew across correlated totals/match-odds books."
+    data_urls:
+      - "https://api.the-odds-api.com/v4/sports"
+    access_from_ethiopia: "Public odds/exchange feeds readable for simulation; live betting requires licensed jurisdiction access (Ethiopia domestic licenses suspended Dec 2025)."
+    access_score: 5.5
+    potential_score: 8.5
+  - id: "multilateral-grant-zindi-algorithmic-pools"
+    name: "Multilateral AI/Data Prize Pools & Low-Resource Language Grant Mechanics (Zindi / AfDB / UN)"
+    region: "Africa / Global"
+    category: "International Public Procurement, Grants & Innovation Prizes"
+    pool_size_usd: 25000000
+    rule_summary: "Fixed-pool algorithmic competitions and multilateral technical grants score submissions on deterministic metrics with zero capital risk and full Ethiopian resident eligibility."
+    data_urls:
+      - "https://api.zindi.africa/v1/competitions"
+    access_from_ethiopia: "Directly open to Ethiopian residents; FX proceeds 100% retainable under NBE FXD/04/2026 for service/IP exports."
+    access_score: 9.5
+    potential_score: 7.2
+  - id: "onchain-dutch-auction-solver-decay"
+    name: "Permissionless Dutch-Auction Intent & Liquidation Decay Curves"
+    region: "Global Permissionless"
+    category: "Decentralized & Cross-Chain Settlement / Auction Protocols"
+    pool_size_usd: 120000000
+    rule_summary: "Dutch auctions decay price linearly or exponentially per block until gas + slippage equals spread; non-linear batching and gas-price timing determine capture."
+    data_urls:
+      - "https://api.llama.fi/protocols"
+    access_from_ethiopia: "Public RPC/API simulation open; live virtual-asset execution restricted under NBE July 2026 notice unless authorized."
+    access_score: 5.0
+    potential_score: 9.0
+
+# Generator LLMs (propose rule inversions & simulation models)
+generator_providers:
+  - name: groq
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    model_smart: openai/gpt-oss-120b
+    extra: {reasoning_effort: low}
+    daily_calls: 250
+    min_interval_s: 2.5
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    model: gemini-flash-latest
+    model_smart: gemini-flash-latest
+    daily_calls: 150
+    min_interval_s: 6
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    key_env: MISTRAL_API_KEY
+    model: mistral-small-latest
+    model_smart: mistral-medium-latest
+    daily_calls: 150
+    min_interval_s: 2
+  - name: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    model: openrouter/free
+    daily_calls: 45
+    min_interval_s: 4
+
+# Critic LLMs (different provider order so critic != generator)
+critic_providers:
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    key_env: MISTRAL_API_KEY
+    model: mistral-medium-latest
+    model_smart: mistral-medium-latest
+    daily_calls: 150
+    min_interval_s: 2
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    model: gemini-flash-latest
+    model_smart: gemini-flash-latest
+    daily_calls: 150
+    min_interval_s: 6
+  - name: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    model: openrouter/free
+    daily_calls: 45
+    min_interval_s: 4
+  - name: groq
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    model_smart: openai/gpt-oss-120b
+    extra: {reasoning_effort: low}
+    daily_calls: 250
+    min_interval_s: 2.5

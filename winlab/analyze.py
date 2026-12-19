@@ -224,14 +224,22 @@ class Analyzer:
             "\"verdict\": \"Worth exploring|Watch|Likely noise\"}]}\n\nPATTERNS:\n" + ("\n".join(lines) or "none") +
             "\n\nREPLICABLE STORIES THIS WEEK:\n" + ("\n".join(stories) or "none"),
             max_tokens=2500, tier="smart") or {}
-        best_p = min([x[4] for x in top], default=1)
+        fraud_terms = ("distinct personal information", "fake identity", "multiple accounts", "kyc", "impersonat", "ssn")
         hyps = []
         for h in (out.get("hypotheses") or [])[:4]:
             if not isinstance(h, dict):
                 continue
+            blob = f"{h.get('title', '')} {h.get('how_to_use', '')} {h.get('mechanism', '')}".lower()
+            if any(ft in blob for ft in fraud_terms):
+                h["replicable_legally"] = False
+                h["verdict"] = "Likely noise"
             if not h.get("replicable_legally") and h.get("verdict") == "Worth exploring":
                 h["verdict"] = "Watch"
-            if best_p > 0.01 and h.get("verdict") == "Worth exploring":
-                h["verdict"] = "Watch"  # evidence not strong enough yet
+            # Match hypothesis text to its own supporting pattern p-value rather than global best_p
+            ev_txt = f"{h.get('title', '')} {h.get('evidence', '')}".lower()
+            matched_ps = [x[4] for x in top if any(w in ev_txt for w in x[1].lower().split() if len(w) > 4)]
+            hyp_p = min(matched_ps) if matched_ps else 1.0
+            if hyp_p > 0.01 and h.get("verdict") == "Worth exploring":
+                h["verdict"] = "Watch"
             hyps.append(h)
         return hyps

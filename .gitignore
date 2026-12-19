@@ -1,0 +1,37 @@
+# Secrets — never commit (use GitHub Actions secrets instead)
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# Decrypted local state, generated PDFs and scratch output.
+# Only the encrypted state/*.db.enc files are committed.
+work/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

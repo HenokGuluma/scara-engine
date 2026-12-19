@@ -1,0 +1,58 @@
+name: SCARA Atlas & Siege (probe)
+
+on:
+  # Schedule is disabled until probe/atlas.py, probe/sandbox.py and probe_run.py
+  # compile again (they currently contain broken string literals). To enable, uncomment:
+  # schedule:
+  #   - cron: "53 2 * * *"     # daily 05:53 Addis Ababa time (no overlap with other engines)
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "What to run"
+        type: choice
+        options: [check, run, demo]
+        default: check
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe                # its own queue — never blocks SCARA, Forge or Win Lab
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      STATE_PASSPHRASE: ${{ secrets.STATE_PASSPHRASE }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}         # optional
+      FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}   # optional
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      EMAIL_USER: ${{ secrets.EMAIL_USER }}
+      EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+      EMAIL_TO: ${{ secrets.EMAIL_TO }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run
+        run: python probe_run.py ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'run' }}
+      - name: Save encrypted memory
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.task == 'run')
+        run: |
+          git config user.name "probe-bot"
+          git config user.email "probe-bot@users.noreply.github.com"
+          git add state/probe.db.enc 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "probe memory [skip ci]"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          fi
