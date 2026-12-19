@@ -23,8 +23,9 @@ from core import net
 
 
 class SiegeSandbox:
-    def __init__(self, con, cfg, gen_llm, critic_llm):
+    def __init__(self, con, cfg, gen_llm, critic_llm, offline=False):
         self.con = con
+        self.offline = offline  # demo mode: no network fetches
         self.cfg = cfg
         self.gen_llm = gen_llm
         self.critic_llm = critic_llm
@@ -33,7 +34,7 @@ class SiegeSandbox:
     def _pull_empirical_context(self, system):
         """Fetch live public data points if endpoints are reachable; fall back cleanly."""
         context = {"system": system["name"], "region": system["region"], "pool_size_usd": system["pool_size_usd"]}
-        urls = json.loads(system.get("data_urls") or "[]")
+        urls = [] if self.offline else json.loads(system.get("data_urls") or "[]")
         for u in urls[:2]:
             try:
                 r = net.get(u, timeout=12, tries=1)
@@ -52,47 +53,29 @@ class SiegeSandbox:
             )
         ]
         prompt = (
-            "You are Siege, an adversarial mechanism-design researcher. Analyze this ONE non-US system deeply:
-"
-            f"SYSTEM: {system['name']} ({system['region']})
-"
-            f"POOL SIZE: ${system['pool_size_usd']:,.0f}
-"
-            f"RULES: {system['rule_summary']}
-"
-            f"EMPIRICAL CONTEXT: {json.dumps(emp_context)[:2000]}
-"
-            f"ALREADY TESTED (DO NOT REPEAT): {json.dumps(past)}
-
-"
+            "You are Siege, an adversarial mechanism-design researcher. Analyze this ONE non-US system deeply:\n"
+            f"SYSTEM: {system['name']} ({system['region']})\n"
+            f"POOL SIZE: ${system['pool_size_usd']:,.0f}\n"
+            f"RULES: {system['rule_summary']}\n"
+            f"EMPIRICAL CONTEXT: {json.dumps(emp_context)[:2000]}\n"
+            f"ALREADY TESTED (DO NOT REPEAT): {json.dumps(past)}\n\n"
             "Identify 6 fundamental assumptions of how this system prices, settles, clears, or caps participants, "
-            "and invert each into a concrete, non-standard execution sequence or boundary test.
-"
+            "and invert each into a concrete, non-standard execution sequence or boundary test.\n"
             "For each hypothesis, supply realistic quantitative simulation parameters so our Python engine can "
-            "stress-test it over thousands of trials from $500 upward:
-"
-            "- base_edge_bps: expected raw structural edge per cycle in basis points (1 to 180)
-"
-            "- win_prob: probability a cycle captures the edge before reversal/timeout (0.05 to 0.95)
-"
-            "- adverse_loss_bps: loss in basis points when a cycle fails/reverts (10 to 800)
-"
-            "- roundtrip_cost_bps: realistic fees + spread + FX/gas friction in bps (5 to 250)
-"
-            "- slippage_impact_per_10k: extra bps lost per $10,000 of position/stake size (0.5 to 120)
-"
-            "- hard_liquidity_cap_usd: realistic max size before venue limits/books saturate (1000 to 50000000)
-"
-            "- cycles_per_month: how often this exact window occurs per month (1 to 300)
-
-"
-            "Return ONLY valid JSON:
-"
-            "{"hypotheses": [{"title": "<=12 words", "inverted_assumption": "<=35 words", "
-            ""sequence_mechanism": "<=65 words describing exact multi-step execution", "
-            ""params": {"base_edge_bps": num, "win_prob": num, "adverse_loss_bps": num, "
-            ""roundtrip_cost_bps": num, "slippage_impact_per_10k": num, "
-            ""hard_liquidity_cap_usd": num, "cycles_per_month": num}}]}"
+            "stress-test it over thousands of trials from $500 upward:\n"
+            "- base_edge_bps: expected raw structural edge per cycle in basis points (1 to 180)\n"
+            "- win_prob: probability a cycle captures the edge before reversal/timeout (0.05 to 0.95)\n"
+            "- adverse_loss_bps: loss in basis points when a cycle fails/reverts (10 to 800)\n"
+            "- roundtrip_cost_bps: realistic fees + spread + FX/gas friction in bps (5 to 250)\n"
+            "- slippage_impact_per_10k: extra bps lost per $10,000 of position/stake size (0.5 to 120)\n"
+            "- hard_liquidity_cap_usd: realistic max size before venue limits/books saturate (1000 to 50000000)\n"
+            "- cycles_per_month: how often this exact window occurs per month (1 to 300)\n\n"
+            "Return ONLY valid JSON:\n"
+            '{"hypotheses": [{"title": "<=12 words", "inverted_assumption": "<=35 words", '
+            '"sequence_mechanism": "<=65 words describing exact multi-step execution", '
+            '"params": {"base_edge_bps": num, "win_prob": num, "adverse_loss_bps": num, '
+            '"roundtrip_cost_bps": num, "slippage_impact_per_10k": num, '
+            '"hard_liquidity_cap_usd": num, "cycles_per_month": num}}]}'
         )
         out = self.gen_llm.ask_json(prompt, max_tokens=2600, tier="smart", temperature=0.35, cache=False) or {}
         hyps = [h for h in (out.get("hypotheses") or []) if isinstance(h, dict) and h.get("title")]
@@ -220,36 +203,23 @@ class SiegeSandbox:
 
         prompt = (
             "You are an independent, skeptical quantitative risk & access auditor. A DIFFERENT AI proposed "
-            "this hypothesis and our Python simulator ran Monte Carlo + capacity + 2x friction stress tests.
-
-"
-            f"TARGET SYSTEM: {system['name']} ({system['region']})
-"
-            f"ACCESS FROM ETHIOPIA: {system['access_from_ethiopia']}
-"
-            f"HYPOTHESIS: {hyp['title']}
-"
-            f"INVERTED ASSUMPTION: {hyp['inverted_assumption']}
-"
-            f"MECHANISM: {hyp['sequence_mechanism']}
-"
-            f"SIMULATION METRICS (CODE-VERIFIED): {json.dumps(metrics)}
-
-"
-            "Rules:
-"
-            "1. If passed_code_gate is 0, verdict MUST be 'Worth Pursuing: No'.
-"
+            "this hypothesis and our Python simulator ran Monte Carlo + capacity + 2x friction stress tests.\n\n"
+            f"TARGET SYSTEM: {system['name']} ({system['region']})\n"
+            f"ACCESS FROM ETHIOPIA: {system['access_from_ethiopia']}\n"
+            f"HYPOTHESIS: {hyp['title']}\n"
+            f"INVERTED ASSUMPTION: {hyp['inverted_assumption']}\n"
+            f"MECHANISM: {hyp['sequence_mechanism']}\n"
+            f"SIMULATION METRICS (CODE-VERIFIED): {json.dumps(metrics)}\n\n"
+            "Rules:\n"
+            "1. If passed_code_gate is 0, verdict MUST be 'Worth Pursuing: No'.\n"
             "2. Even if passed_code_gate is 1, fail it to 'Worth Pursuing: No' if parameter assumptions look "
-            "unrealistic, if institutional bots already saturate it, or if Ethiopian legal/FX access blocks execution.
-"
-            "Return ONLY valid JSON:
-"
-            "{"verdict": "Worth Pursuing: No|Worth Pursuing: Yes", "
-            ""plain_summary": "<=65 words in clear, simple English explaining why it passed or failed", "
-            ""failure_or_edge_detail": "<=75 words covering capacity ceiling, automation path, and access reality", "
-            ""scores": {"edge_after_cost": 1-10, "capacity_scale": 1-10, "automation": 1-10, "
-            ""ethiopia_access": 1-10, "novelty": 1-10}}"
+            "unrealistic, if institutional bots already saturate it, or if Ethiopian legal/FX access blocks execution.\n"
+            "Return ONLY valid JSON:\n"
+            '{"verdict": "Worth Pursuing: No|Worth Pursuing: Yes", '
+            '"plain_summary": "<=65 words in clear, simple English explaining why it passed or failed", '
+            '"failure_or_edge_detail": "<=75 words covering capacity ceiling, automation path, and access reality", '
+            '"scores": {"edge_after_cost": 1-10, "capacity_scale": 1-10, "automation": 1-10, '
+            '"ethiopia_access": 1-10, "novelty": 1-10}}'
         )
         out = self.critic_llm.ask_json(prompt, max_tokens=1200, tier="smart", temperature=0.1, cache=False) or {}
         verdict = out.get("verdict") or "Worth Pursuing: No"

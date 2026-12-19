@@ -107,7 +107,7 @@ def run(sample=False):
     trials = []
     total_steps = 0
     if target:
-        siege = SiegeSandbox(con, c, gen_llm, critic_llm)
+        siege = SiegeSandbox(con, c, gen_llm, critic_llm, offline=sample)
         trials = siege.run_siege(target, siege_deadline)
         total_steps = siege.trials_completed
         store.save(con)
@@ -127,10 +127,8 @@ def run(sample=False):
         top = trials[0] if trials else {}
         notify.send(
             str(out),
-            f"🧭 SCARA Atlas & Siege — {dt.date.today():%d %b}
-"
-            f"Target: {(target or {}).get('name', 'None')}
-"
+            f"🧭 SCARA Atlas & Siege — {dt.date.today():%d %b}\n"
+            f"Target: {(target or {}).get('name', 'None')}\n"
             f"{top.get('critic_verdict', 'Worth Pursuing: No')} ({total_steps:,} sandbox steps)",
         )
     print(f"[probe] done: target={(target or {}).get('id')}, trials={len(trials)}, steps={total_steps:,}, pdf={out.name}")

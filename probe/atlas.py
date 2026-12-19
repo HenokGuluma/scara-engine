@@ -114,7 +114,7 @@ class AtlasScout:
             f"Generate 3 concise web search queries to find non-US financial exchanges, auctions, "
             f"odds books, grant/prize pools, or rule-governed market mechanisms in category '{cat['name']}' "
             f"({cat['region']}). Focus on public rulebooks, fee schedules, APIs, and settlement/auction mechanics. "
-            f"Return JSON: {{"queries": ["..."]}}",
+            'Return JSON: {"queries": ["..."]}',
             max_tokens=600, tier="fast",
         ) or {}
         queries = (q_out.get("queries") or [])[:3]
@@ -145,16 +145,12 @@ class AtlasScout:
         cand_out = self.llm.ask_json(
             "You are Atlas, a global non-US system scout. From the material below, extract up to 3 concrete "
             "non-US systems or rule-governed pools worth deep mathematical probing. Evaluate against a $500 "
-            "starting capital and multi-million scale yardstick, and note access realities for an Ethiopian resident.
-"
-            "Return JSON: {"systems": [{"name": str, "region": str, "pool_size_usd": number, "
-            ""rule_summary": "≤60 words on exact pricing/auction/settlement mechanics", "
-            ""data_urls": [str], "access_from_ethiopia": "≤40 words", "
-            ""access_score": number 1-10, "potential_score": number 1-10}]}
-
-"
-            f"CATEGORY: {json.dumps(cat)}
-MATERIAL: {json.dumps(snippets)[:6500]}",
+            "starting capital and multi-million scale yardstick, and note access realities for an Ethiopian resident.\n"
+            'Return JSON: {"systems": [{"name": str, "region": str, "pool_size_usd": number, '
+            '"rule_summary": "≤60 words on exact pricing/auction/settlement mechanics", '
+            '"data_urls": [str], "access_from_ethiopia": "≤40 words", '
+            '"access_score": number 1-10, "potential_score": number 1-10}]}\n\n'
+            f"CATEGORY: {json.dumps(cat)}\nMATERIAL: {json.dumps(snippets)[:6500]}",
             max_tokens=1800, tier="smart",
         ) or {}
 

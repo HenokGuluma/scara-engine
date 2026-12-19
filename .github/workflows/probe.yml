@@ -1,10 +1,8 @@
 name: SCARA Atlas & Siege (probe)
 
 on:
-  # Schedule is disabled until probe/atlas.py, probe/sandbox.py and probe_run.py
-  # compile again (they currently contain broken string literals). To enable, uncomment:
-  # schedule:
-  #   - cron: "53 2 * * *"     # daily 05:53 Addis Ababa time (no overlap with other engines)
+  schedule:
+    - cron: "53 2 * * *"       # daily 05:53 Addis Ababa time (after Win Lab, before Idea Forge)
   workflow_dispatch:
     inputs:
       task:
