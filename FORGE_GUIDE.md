@@ -7,7 +7,7 @@ Every morning, a team of AI agents explores **300+ unconventional ways to make m
 - little capital
 - automation instead of constant human work
 
-The engine evaluates every approach and sends you **one PDF on Telegram (around 08:00 Addis Ababa time)** with the single strongest idea of the day, even on days when that idea isn't worth pursuing, plus a few worthy mentions.
+The engine evaluates every approach and picks the single strongest idea of the day, even on days when that idea isn't worth pursuing, plus a few worthy mentions. Results go into the **Sunday weekly digest** (see README). A daily PDF is only sent when you start a run by hand.
 
 It runs in the same GitHub repository as SCARA and uses the same Telegram bot and secrets.
 
@@ -64,7 +64,7 @@ It runs in the same GitHub repository as SCARA and uses the same Telegram bot an
    - Your existing `GROQ_API_KEY` is used automatically as the backup. Here it runs Groq's larger model, which has its own daily allowance.
    - Optional third backup: a **Mistral** key from console.mistral.ai (free plan, asks for a phone number but no card), saved as `MISTRAL_API_KEY`.
 3. **Test it.** Go to **Actions → Idea Forge (daily) → Run workflow**, choose `check`, and click **Run workflow**. You should get a Telegram message: *"✅ Idea Forge is connected."*
-4. **Get your first PDF now.** Run it again with `run`. It takes about an hour, then the PDF arrives on Telegram.
+4. **Optional: see a PDF now.** Run it again with `run`. It takes about an hour, and because you started it by hand, the PDF is sent to Telegram.
 
 From now on it runs every day by itself.
 

@@ -3,7 +3,7 @@ name: SCARA Win Lab
 on:
   schedule:
     - cron: "37 1 * * *"       # daily data run: 04:37 Addis Ababa time (quiet hour, no overlap with other engines)
-    - cron: "29 13 * * 1,4"    # PDF report: Monday & Thursday 16:29 Addis Ababa time
+    # Mon/Thu PDF replaced by the Sunday weekly digest; still available by hand (task: report).
   workflow_dispatch:
     inputs:
       task:
@@ -34,6 +34,7 @@ jobs:
       EMAIL_USER: ${{ secrets.EMAIL_USER }}
       EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
       EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      SCARA_DELIVER: ${{ github.event_name == 'workflow_dispatch' }}   # hand-started runs still send; scheduled ones wait for the weekly digest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,7 +46,6 @@ jobs:
         id: task
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then T="${{ inputs.task }}";
-          elif [ "${{ github.event.schedule }}" = "29 13 * * 1,4" ]; then T=report;
           else T=run; fi
           echo "task=$T" >> "$GITHUB_OUTPUT"
       - name: Run

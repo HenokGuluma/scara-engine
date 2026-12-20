@@ -3,8 +3,8 @@ name: SCARA Opportunity Engine
 on:
   schedule:
     - cron: "17 */6 * * *"   # scan 4×/day: 03:17, 09:17, 15:17, 21:17 Addis Ababa time
-    - cron: "43 15 * * *"    # daily PDF report: 18:43 Addis Ababa time
-    - cron: "11 5 * * 1"     # weekly PDF report: Monday 08:11 Addis Ababa time
+    # Daily/weekly PDFs are replaced by the Sunday weekly digest (digest.yml).
+    # They can still be run by hand: Run workflow → daily / weekly.
   workflow_dispatch:          # lets you run any task by hand from the Actions tab
     inputs:
       task:
@@ -35,6 +35,7 @@ jobs:
       EMAIL_USER: ${{ secrets.EMAIL_USER }}
       EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
       EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      SCARA_DELIVER: ${{ github.event_name == 'workflow_dispatch' }}   # hand-started runs still send; scheduled ones wait for the weekly digest
     steps:
       - uses: actions/checkout@v4
 
@@ -49,8 +50,6 @@ jobs:
         id: task
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then T="${{ inputs.task }}";
-          elif [ "${{ github.event.schedule }}" = "43 15 * * *" ]; then T=daily;
-          elif [ "${{ github.event.schedule }}" = "11 5 * * 1" ]; then T=weekly;
           else T=scan; fi
           echo "task=$T" >> "$GITHUB_OUTPUT"
 

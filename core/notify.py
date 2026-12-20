@@ -1,12 +1,37 @@
-"""Delivers the PDF to Telegram and/or email — whichever secrets you set."""
+"""Delivers the PDF to Telegram and/or email — whichever secrets you set.
+
+Weekly-digest mode (digest_config.yaml → engine_messages: weekly_digest_only):
+scheduled engine runs stay silent and everything is summarised once a week by
+digest_run.py. Messages still go out when:
+  - the caller passes force=True (setup checks, the weekly digest itself), or
+  - the run was started by hand (workflows set SCARA_DELIVER=true for those).
+"""
 import os
 import smtplib
 from email.message import EmailMessage
+from pathlib import Path
 
 import requests
+import yaml
+
+_CFG = Path(__file__).resolve().parent.parent / "digest_config.yaml"
 
 
-def send(pdf_path, caption):
+def quiet(force=False):
+    """True when this message should be held back for the weekly digest."""
+    if force or os.environ.get("SCARA_DELIVER", "").strip().lower() == "true":
+        return False
+    try:
+        mode = (yaml.safe_load(_CFG.read_text(encoding="utf-8")) or {}).get("engine_messages", "weekly_digest_only")
+    except FileNotFoundError:
+        return False
+    return str(mode).strip().lower() != "always"
+
+
+def send(pdf_path, caption, force=False):
+    if quiet(force):
+        print("[notify] weekly-digest mode — not sent (it will be summarised in the weekly digest).")
+        return []
     sent = []
     tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if tok and chat:
@@ -35,7 +60,10 @@ def send(pdf_path, caption):
     return sent
 
 
-def ping(text):
+def ping(text, force=False):
+    if quiet(force):
+        print("[notify] weekly-digest mode — message held for the weekly digest.")
+        return False
     tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if tok and chat:
         r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",

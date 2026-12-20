@@ -101,7 +101,7 @@ def check():
     print("Delivery:", ", ".join(x for x, ok in (("Telegram", tg), ("Email", em)) if ok) or "NONE — add Telegram or email secrets")
     print("Wallets for ground #3:", len(c.get("my_wallets") or []))
     if tg:
-        print("Telegram test message:", "sent" if notify.ping("✅ SCARA is connected. Reports will arrive here.") else "FAILED")
+        print("Telegram test message:", "sent" if notify.ping("✅ SCARA is connected. Its findings go into your Sunday weekly digest.", force=True) else "FAILED")
 
 
 def demo():

@@ -142,7 +142,7 @@ def check():
     print("Tavily key:", "set" if os.environ.get("TAVILY_API_KEY") else "not set (will use public/seed sources)")
     print("Firecrawl key:", "set" if os.environ.get("FIRECRAWL_API_KEY") else "not set (will use public/seed sources)")
     print("State passphrase:", "set" if os.environ.get("STATE_PASSPHRASE") else "MISSING")
-    ok = notify.ping("✅ SCARA Atlas & Siege is connected. Daily non-US deep probe PDFs will arrive here.")
+    ok = notify.ping("✅ SCARA Atlas & Siege is connected. Its results go into your Sunday weekly digest.", force=True)
     print("Telegram test:", "sent" if ok else "not sent (check TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)")
 
 

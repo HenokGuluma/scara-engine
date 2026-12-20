@@ -108,7 +108,7 @@ def check():
     c = cfg()
     print("LLM keys:", ", ".join(p["key_env"] for p in c["llm_providers"] if os.environ.get(p["key_env"])) or "NONE")
     print("Contact email for SEC:", c["_contact"] or "not set (optional)")
-    ok = notify.ping("✅ SCARA Win Lab is connected. Reports arrive Mondays and Thursdays.")
+    ok = notify.ping("✅ SCARA Win Lab is connected. Its findings go into your Sunday weekly digest.", force=True)
     print("Telegram test:", "sent" if ok else "not sent")
 
 

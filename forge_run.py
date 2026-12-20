@@ -77,7 +77,7 @@ def check():
     have = [p["key_env"] for p in c["llm_providers"] if os.environ.get(p["key_env"])]
     print("LLM keys found:", ", ".join(have) or "NONE")
     print("State passphrase:", "set" if os.environ.get("STATE_PASSPHRASE") else "MISSING")
-    ok = notify.ping("✅ Idea Forge is connected. Your daily idea report will arrive here every morning.")
+    ok = notify.ping("✅ Idea Forge is connected. Its best ideas go into your Sunday weekly digest.", force=True)
     print("Telegram test:", "sent" if ok else "not sent (check TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)")
 
 

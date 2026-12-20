@@ -1,0 +1,88 @@
+# ─────────────────────────────────────────────────────────────
+# Weekly Digest — one 2-page PDF every Sunday instead of daily messages
+# ─────────────────────────────────────────────────────────────
+
+# weekly_digest_only: scheduled runs of SCARA, Idea Forge, Win Lab and the probe
+#                     stay silent; only setup checks, runs you start by hand,
+#                     and this digest send messages.
+# always:             go back to every engine sending its own PDFs/alerts.
+engine_messages: weekly_digest_only
+
+days: 7                   # look-back window
+
+# ── What counts as "worthy" (the millions tier). ALL must hold, checked in code.
+worthy:
+  min_ceiling_usd: 1000000       # realistic payoff for one operator within ~2 years
+  max_start_capital_usd: 500
+  min_confidence: 0.55           # judge's confidence in its own estimate
+  allowed_verdicts: [pursue, test_first]
+  allowed_legal_risk: [low, medium]
+  allowed_access: [feasible, with_effort]   # access from Ethiopia
+  max_human_contact: low         # none | low  (no selling, no networking)
+  min_automatable: 6             # 0–10
+  # Any hard number an engine produced overrides the judge's optimism:
+  min_hard_capacity_usd: 500000  # if an engine measured capacity below this, it can't reach millions
+  second_opinion: true           # a separate adversarial review must agree
+
+# ── "Stronger candidates": best of the rest, shown in a short table.
+strong:
+  min_rank: 2.0                  # unified score (see digest/judge.py)
+  max_items: 6
+
+# ── First-stage filters: each engine's own bar, before anything reaches the judge.
+engines:
+  scara:
+    min_score: 10                # SCARA opportunity score
+    max_to_judge: 4
+  forge:
+    verdicts: [pursue, test_first]
+    max_to_judge: 4
+  winlab:
+    verdicts: ["Worth exploring", "Watch"]
+    min_confidence: 0.5
+    max_to_judge: 3
+  probe:
+    min_compounded_usd: 5000     # $500 must at least reach this in the code sandbox…
+    min_survival: 0.6            # …in at least this share of simulated paths (unless the full gate passed)
+    max_to_judge: 3
+
+# Who you are, as the judge should see it.
+profile: >-
+  A single person living in Ethiopia with about $500 of starting capital, no team, no special
+  network or credentials, using free tools and automation (GitHub Actions, free LLM APIs). They will
+  NOT sell anything to anyone and want minimal human contact. Everything must be legal for them,
+  including Ethiopian FX rules (National Bank of Ethiopia), banking/KYC eligibility and payout
+  access from Ethiopia. The goal is not pocket money: they want paths that can realistically grow
+  to $1M+ (the long-term yardstick is $250M). Most ideas fail this bar, and saying so is useful.
+
+# LLM providers for the judge, best first. The adversarial second opinion tries
+# them in reverse order, so with 2+ keys it comes from a different model.
+llm_providers:
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    model: gemini-flash-latest
+    model_smart: gemini-flash-latest
+    daily_calls: 60
+    min_interval_s: 6
+  - name: groq
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    model_smart: openai/gpt-oss-120b
+    extra: {reasoning_effort: medium}
+    daily_calls: 60
+    min_interval_s: 2.5
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    key_env: MISTRAL_API_KEY
+    model: mistral-small-latest
+    model_smart: mistral-medium-latest
+    daily_calls: 60
+    min_interval_s: 2
+  - name: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    model: openrouter/free
+    daily_calls: 30
+    min_interval_s: 4

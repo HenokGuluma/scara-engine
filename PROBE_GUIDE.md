@@ -1,6 +1,6 @@
 # SCARA Atlas & Siege (the probe) — Guide
 
-Atlas & Siege runs every morning at **05:53 Addis Ababa time**. It works on **one** non-US system per day, such as an exchange auction, an odds book or a prize/grant pool, and sends you a PDF.
+Atlas & Siege runs every morning at **05:53 Addis Ababa time**. It works on **one** non-US system per day, such as an exchange auction, an odds book or a prize/grant pool. Results go into the **Sunday weekly digest** (see README). A probe-only PDF is sent only when you start a run by hand.
 
 It runs separately from SCARA, the Idea Forge and the Win Lab, with its own schedule, its own memory file (`state/probe.db.enc`) and its own place in the queue. It uses the same Telegram bot and secrets.
 

@@ -1,6 +1,6 @@
 # SCARA Win Lab — Guide
 
-**What it does:** it studies other people's big wins in public data, tests whether the patterns behind them are real or just luck, and reports the ones a small, legal, system-paid player could use. You get a PDF on **Monday and Thursday afternoons**, plus a Telegram alert if a strong pattern appears.
+**What it does:** it studies other people's big wins in public data, tests whether the patterns behind them are real or just luck, and reports the ones a small, legal, system-paid player could use. Its findings go into the **Sunday weekly digest** (see README). To get a Win Lab-only PDF at any time, run the workflow by hand with `report`.
 
 It runs **separately** from SCARA's scanner and the Idea Forge: its own schedule (04:37 Addis Ababa time, when nothing else runs), its own memory file and its own LLM order. Nothing existing is changed or slowed down.
 
