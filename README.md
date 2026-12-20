@@ -111,6 +111,7 @@ In your repository, go to **Settings → Secrets and variables → Actions → N
 |---|---|
 | Scan of all 7 grounds | 03:17 · 09:17 · 15:17 · 21:17 |
 | Weekly digest (all engines, 2 pages) | Sunday 19:23 |
+| 🚨 Instant alert for a millions-tier find | checked 04:41 · 10:41 · 16:41 · 22:41; sent only if something new passes every rule |
 | SCARA-only daily / weekly PDF | only when you run it by hand (`daily` / `weekly`) |
 
 ---
@@ -124,10 +125,12 @@ Every Sunday, `digest_run.py` reads the week's memory of all four engines (read-
 3. **Code rules.** The judge's payoff estimate is capped by anything an engine actually measured, such as a pool size or the sandbox's capacity. To count as **worth pursuing**, an item must meet *every* rule: payoff ≥ $1M, start capital ≤ $500, legal, accessible from Ethiopia, no selling, little human contact, and automatable.
 4. **Second opinion.** A different AI model looks for the fatal flaw. If it disagrees, the item is demoted.
 
+**Instant alerts.** You don't have to wait for Sunday when something big turns up. Four times a day, shortly after the engines finish, the same pipeline checks what's new. If a find passes **every** millions-tier rule *and* the second opinion, you get a Telegram message right away with its payoff, access, opinion and first step. Each find alerts only once, and it still appears in full (marked "alerted") in Sunday's digest. Nothing below that bar ever interrupts you. Answers are cached, so these checks only use AI calls for genuinely new findings.
+
 **Page 1:** the week's verdict, the filter funnel, an overall assessment, and either the opportunities worth pursuing (full detail and opinion) or the **best result of the week** along with why it fell short.
 **Page 2:** stronger candidates below the millions bar, small rewards you can claim now, how many findings each engine produced and how many survived, and a **health check** that shows if an engine silently stopped running.
 
-All thresholds and the description of you that the judge sees live in **`digest_config.yaml`**. To go back to every engine sending its own messages, set `engine_messages: always` there. Setup checks and runs you start by hand always send.
+All thresholds and the description of you that the judge sees live in **`digest_config.yaml`**. To go back to every engine sending its own messages, set `engine_messages: always` there. To stop instant alerts, delete the second `cron:` line in `.github/workflows/digest.yml`. Setup checks and runs you start by hand always send.
 
 **Test it:** go to **Actions → SCARA Weekly Digest → Run workflow** and choose `check` (it confirms it can read every engine's memory). Choose `demo` to build a sample from planted data, or `run` for a real digest now.
 

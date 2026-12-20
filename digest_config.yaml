@@ -4,7 +4,8 @@
 
 # weekly_digest_only: scheduled runs of SCARA, Idea Forge, Win Lab and the probe
 #                     stay silent; only setup checks, runs you start by hand,
-#                     and this digest send messages.
+#                     this digest, and instant alerts for NEW millions-tier finds
+#                     (checked every 6 hours, see digest.yml) send messages.
 # always:             go back to every engine sending its own PDFs/alerts.
 engine_messages: weekly_digest_only
 

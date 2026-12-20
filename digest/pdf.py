@@ -86,7 +86,8 @@ def facts_row(x):
 def opportunity_block(x, kind, lim):
     """kind: 'worthy' or 'best'."""
     j = x["judge"]
-    head = f"{LABEL[x['engine']]} · {x['native']}" + (" · PRIVATE (disclose only)" if x["hard"].get("private") else "")
+    head = (f"{LABEL[x['engine']]} · {x['native']}" + (" · PRIVATE (disclose only)" if x["hard"].get("private") else "")
+            + (f" · alerted {x['alerted_on']:%a %d %b}" if x.get("alerted_on") else ""))
     flows = [P(head, SMALL), P(x["title"], H3, 160), facts_row(x), Spacer(1, 4),
              Paragraph(f"<b>Opinion.</b> {escape(_t(j.get('opinion'), lim))}", BODY)]
     if j.get("ceiling_reasoning"):

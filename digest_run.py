@@ -1,6 +1,7 @@
 """SCARA Weekly Digest — one 2-page PDF per week across all engines.
 
   python digest_run.py run      collect the week, filter, judge, send the PDF (Sundays)
+  python digest_run.py alert    same filtering every 6 hours; Telegram alert for NEW millions-tier finds only
   python digest_run.py check    check keys, read every engine's memory, send a Telegram test
   python digest_run.py demo     offline run on planted sample data with a fake AI → sample PDF
 
@@ -28,7 +29,8 @@ from digest import judge as J  # noqa: E402
 from digest import pdf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-SCHEMA = "CREATE TABLE IF NOT EXISTS reported (id TEXT PRIMARY KEY, week TEXT, title TEXT, tier TEXT, ts REAL);"
+SCHEMA = """CREATE TABLE IF NOT EXISTS reported (id TEXT PRIMARY KEY, week TEXT, title TEXT, tier TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS alerted (id TEXT PRIMARY KEY, title TEXT, ts REAL);"""
 
 
 def cfg():
@@ -61,15 +63,75 @@ def overview(llm, d):
     return f"{base} {out['overview']}" if out.get("overview") else base
 
 
+def evaluate(c, con, llm, critic):
+    """Collect → engine bars → judge → code rules → second opinion. Shared by run() and alert()."""
+    got = C.collect(c)
+    print("[digest] funnel:", got["funnel"])                    # public logs: counts only
+    judged = J.judge_all(got["shortlist"], llm, critic, c)
+    alerted = {r["id"]: r["ts"] for r in con.execute("SELECT id, ts FROM alerted")}
+    for x in judged:
+        if x["id"] in alerted:
+            x["alerted_on"] = dt.date.fromtimestamp(alerted[x["id"]])
+    return got, judged
+
+
+def alert_text(x):
+    j, so = x["judge"], x["judge"].get("second_opinion") or {}
+    lines = [f"🚨 SCARA: millions-tier find ({C.LABEL[x['engine']]})", "", x["title"][:200], "",
+             f"Payoff ceiling: {pdf.money(j.get('ceiling_usd'))} · start: {pdf.money(j.get('start_capital_usd'))} · "
+             f"from Ethiopia: {str(j.get('ethiopia_access') or '?').replace('_', ' ')} · legal risk: {j.get('legal_risk')} · "
+             f"confidence: {float(j.get('confidence') or 0):.0%}",
+             f"First $: {j.get('time_to_first_dollar') or '?'}", "",
+             f"Opinion: {j.get('opinion') or ''}"]
+    if j.get("ceiling_reasoning"):
+        lines.append(f"Payoff maths: {j['ceiling_reasoning']}")
+    if j.get("access_note"):
+        lines.append(f"Access: {j['access_note']}")
+    lines.append(f"First step: {j.get('first_step') or '?'}" + (f" Stop if: {j['kill_if']}" if j.get("kill_if") else ""))
+    if so:
+        lines.append(f"Second opinion: {'agrees' if so.get('agree') else 'disagrees'}"
+                     + (f" — {so['fatal_flaw']}" if so.get("fatal_flaw") else ""))
+    if x["hard"].get("private"):
+        lines.append("PRIVATE: disclose to the project only; never exploit.")
+    if x.get("url"):
+        lines.append(x["url"])
+    lines += ["", "AI estimate. Run the first step before risking money. Full write-up in Sunday's digest."]
+    return "\n".join(lines)[:4000]
+
+
+def alert(sample=False, llm=None, critic=None):
+    """Runs every 6 hours: instant Telegram alert for each NEW millions-tier find (never twice)."""
+    c = cfg()
+    con = open_db("digest_demo" if sample else "digest")
+    llm = llm or LLM(con, c["llm_providers"])
+    critic = critic or LLM(con, list(reversed(c["llm_providers"])))
+    _, judged = evaluate(c, con, llm, critic)
+    new = [x for x in judged if x["worthy"] and not x.get("alerted_on")]
+    sent = []
+    for x in new:
+        text = alert_text(x)
+        ok = True if sample else notify.ping(text, force=True)
+        if ok:  # only remember it once it really went out, so a failed send is retried next time
+            con.execute("INSERT OR IGNORE INTO alerted VALUES (?,?,?)", (x["id"], x["title"][:200], time.time()))
+            sent.append(text)
+        else:
+            print("[digest] alert could not be sent; will retry next run")
+    con.commit()
+    if not sample and con.total_changes:   # skip re-encrypting (and a git commit) when nothing changed
+        store.save(con)
+    print(f"[digest] alert check: {len(judged)} judged, {sum(x['worthy'] for x in judged)} millions-tier, "
+          f"{len(sent)} new alert(s); LLM calls {llm.calls + critic.calls}")   # counts only
+    con.close()
+    return sent
+
+
 def run(sample=False, llm=None, critic=None):
     c = cfg()
     con = open_db("digest_demo" if sample else "digest")
     llm = llm or LLM(con, c["llm_providers"])
     critic = critic or LLM(con, list(reversed(c["llm_providers"])))
     t0 = time.time()
-    got = C.collect(c)
-    print("[digest] funnel:", got["funnel"])                    # public logs: counts only
-    judged = J.judge_all(got["shortlist"], llm, critic, c)
+    got, judged = evaluate(c, con, llm, critic)
     worthy, strong, best = J.tiers(judged, c)
 
     week = dt.date.today().isocalendar()
@@ -93,6 +155,7 @@ def run(sample=False, llm=None, critic=None):
     for x in worthy + strong:
         con.execute("INSERT OR IGNORE INTO reported VALUES (?,?,?,?,?)",
                     (x["id"], wk, x["title"][:200], "worthy" if x["worthy"] else "strong", time.time()))
+    con.commit()
     if not sample:
         store.save(con)
         head = (f"🏆 {len(worthy)} worth pursuing: {worthy[0]['title'][:90]}" if worthy else
@@ -102,6 +165,7 @@ def run(sample=False, llm=None, critic=None):
                     force=True)
     print(f"[digest] {ft['seen']} findings → {len(judged)} judged → {len(strong)} strong → {len(worthy)} worthy; "
           f"{pages} pages; LLM calls {llm.calls + critic.calls}; {time.time() - t0:.0f}s")
+    con.close()
     return out, d
 
 
@@ -224,9 +288,14 @@ def demo():
     (ROOT / "work" / "digest_demo.db").unlink(missing_ok=True)
     out, d = run(sample=True, llm=FakeLLM(), critic=FakeLLM())
     print("Sample digest:", out)
+    first = alert(sample=True, llm=FakeLLM(), critic=FakeLLM())
+    again = alert(sample=True, llm=FakeLLM(), critic=FakeLLM())
+    print(f"Sample alerts: {len(first)} on first check, {len(again)} on the next (each find alerts once)")
+    if first:
+        print("-" * 60 + "\n" + first[0] + "\n" + "-" * 60)
     return out, d
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
-    {"run": run, "check": check, "demo": demo}.get(cmd, lambda: print(__doc__))()
+    {"run": run, "alert": alert, "check": check, "demo": demo}.get(cmd, lambda: print(__doc__))()
